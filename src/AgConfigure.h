@@ -36,6 +36,12 @@ private:
   bool co2CalibrationRequested;
   bool ledBarTestRequested;
   bool ledBarPreviewRequested = false;
+  bool ledBarColorTestRequested = false;
+  uint8_t ledBarColorTestR = 0;
+  uint8_t ledBarColorTestG = 0;
+  uint8_t ledBarColorTestB = 0;
+  int ledBarColorTestLed = -1;
+  int ledBarColorTestSeconds = 5;
   bool updated;
   bool commandRequested = false;
   String failedMessage;
@@ -112,6 +118,9 @@ public:
   bool isCo2CalibrationRequested(void);
   bool isLedBarTestRequested(void);
   bool isLedBarPreviewRequested(void);
+  /** Get and clear a pending LED color test. led is -1 for the whole bar. */
+  bool getLedBarColorTest(uint8_t &r, uint8_t &g, uint8_t &b, int &led,
+                          int &seconds);
   void reset(void);
   bool resetKeepingCorrections(void);
   bool setSlrCorrection(const char *target, float scale, float intercept);

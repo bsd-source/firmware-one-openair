@@ -871,6 +871,39 @@ void StateMachine::executeLedBarPreview(void) {
   ag->ledBar.show();
 }
 
+/**
+ * @brief Show a requested RGB color on the whole bar or on one LED, then
+ * restore the bar.
+ */
+void StateMachine::executeLedBarColorTest(void) {
+  uint8_t r, g, b;
+  int led, seconds;
+  if (!config.getLedBarColorTest(r, g, b, led, seconds) || !ag->isOne()) {
+    return;
+  }
+
+  int numLeds = ag->ledBar.getNumberOfLeds();
+  if (led >= numLeds) {
+    logWarning("LED color test: led " + String(led) + " out of range 0-" +
+               String(numLeds - 1));
+    return;
+  }
+
+  ag->ledBar.clear();
+  if (led < 0) {
+    fillLedBar(r, g, b);
+  } else {
+    ag->ledBar.setColor(r, g, b, led);
+  }
+  ag->ledBar.show();
+  delay((uint32_t)seconds * 1000);
+
+  /** Restore the bar for the current state */
+  ag->ledBar.clear();
+  handleLeds(ledState);
+  ag->ledBar.show();
+}
+
 void StateMachine::executeLedBarPowerUpTest(void) {
   handleLeds(AgStateMachineLedBarPowerUpTest);
 }

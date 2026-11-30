@@ -447,6 +447,7 @@ void loop() {
     stateMachine.executeCo2Calibration();
     stateMachine.executeLedBarTest();
     stateMachine.executeLedBarPreview();
+    stateMachine.executeLedBarColorTest();
   }
 }
 

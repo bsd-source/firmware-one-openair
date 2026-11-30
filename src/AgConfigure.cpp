@@ -61,6 +61,7 @@ JSON_PROP_DEF(displayBrightness);
 JSON_PROP_DEF(co2CalibrationRequested);
 JSON_PROP_DEF(ledBarTestRequested);
 JSON_PROP_DEF(ledBarPreviewRequested);
+JSON_PROP_DEF(ledBarColorTest);
 JSON_PROP_DEF(offlineMode);
 JSON_PROP_DEF(monitorDisplayCompensatedValues);
 JSON_PROP_DEF(corrections);
@@ -114,6 +115,29 @@ static bool isValidPpsConfig(JSONVar &pps) {
     }
   }
   return static_cast<int>(pps["minSpeed"]) <= static_cast<int>(pps["maxSpeed"]);
+}
+
+/**
+ * @brief Read a JSON whole number within [min, max]
+ *
+ * @return true if value is a number, a whole number, and within range
+ */
+static bool jsonIntInRange(JSONVar value, int min, int max, int &out) {
+  if (JSON.typeof_(value) != "number") {
+    return false;
+  }
+  double d = (double)value;
+  if (d != (double)(long)d || d < min || d > max) {
+    return false;
+  }
+  out = (int)d;
+  return true;
+}
+
+/** Missing keys read as null with Arduino_JSON, so treat both as absent */
+static bool jsonAbsent(JSONVar value) {
+  String type = JSON.typeof_(value);
+  return type == "undefined" || type == "null";
 }
 
 static bool jsonTypeInvalid(JSONVar root, String validType) {
@@ -820,6 +844,50 @@ bool Configuration::parse(String data, bool isLocal) {
     }
   }
 
+  if (JSON.typeof_(root[jprop_ledBarColorTest]) == "object") {
+    JSONVar test = root[jprop_ledBarColorTest];
+    int r, g, b;
+    int led = -1;
+    int seconds = 5;
+    if (!jsonIntInRange(test["r"], 0, 255, r) ||
+        !jsonIntInRange(test["g"], 0, 255, g) ||
+        !jsonIntInRange(test["b"], 0, 255, b)) {
+      failedMessage = "\"ledBarColorTest\" needs \"r\", \"g\", \"b\" as "
+                      "whole numbers 0-255";
+      jsonInvalid();
+      return false;
+    }
+    if (!jsonAbsent(test["led"]) &&
+        !jsonIntInRange(test["led"], 0, 63, led)) {
+      failedMessage = "\"ledBarColorTest\" \"led\" must be a whole number "
+                      "(0 = far left)";
+      jsonInvalid();
+      return false;
+    }
+    if (!jsonAbsent(test["seconds"]) &&
+        !jsonIntInRange(test["seconds"], 1, 30, seconds)) {
+      failedMessage = "\"ledBarColorTest\" \"seconds\" must be 1-30";
+      jsonInvalid();
+      return false;
+    }
+    ledBarColorTestR = r;
+    ledBarColorTestG = g;
+    ledBarColorTestB = b;
+    ledBarColorTestLed = led;
+    ledBarColorTestSeconds = seconds;
+    ledBarColorTestRequested = true;
+    logInfo(String(jprop_ledBarColorTest) + ": rgb(" + String(r) + "," +
+            String(g) + "," + String(b) + ") led " + String(led) + " for " +
+            String(seconds) + " s");
+  } else {
+    if (jsonTypeInvalid(root[jprop_ledBarColorTest], "object")) {
+      failedMessage =
+          jsonTypeInvalidMessage(String(jprop_ledBarColorTest), "object");
+      jsonInvalid();
+      return false;
+    }
+  }
+
   if (JSON.typeof_(root[jprop_ledBarTestRequested]) == "boolean") {
     ledBarTestRequested = root[jprop_ledBarTestRequested];
     if (ledBarTestRequested) {
@@ -1204,7 +1272,7 @@ bool Configuration::parse(String data, bool isLocal) {
   }
 
   if (ledBarTestRequested || ledBarPreviewRequested ||
-      co2CalibrationRequested) {
+      ledBarColorTestRequested || co2CalibrationRequested) {
     commandRequested = true;
     updated = true;
   }
@@ -1411,6 +1479,26 @@ bool Configuration::isLedBarPreviewRequested(void) {
 }
 
 /**
+ * @brief Get and clear a pending LED bar color test request
+ *
+ * @param led -1 for the whole bar, otherwise LED index (0 = far left)
+ * @return true if a color test was requested
+ */
+bool Configuration::getLedBarColorTest(uint8_t &r, uint8_t &g, uint8_t &b,
+                                       int &led, int &seconds) {
+  if (!ledBarColorTestRequested) {
+    return false;
+  }
+  ledBarColorTestRequested = false;
+  r = ledBarColorTestR;
+  g = ledBarColorTestG;
+  b = ledBarColorTestB;
+  led = ledBarColorTestLed;
+  seconds = ledBarColorTestSeconds;
+  return true;
+}
+
+/**
  * @brief Reset default configure
  */
 void Configuration::reset(void) {
@@ -1489,6 +1577,7 @@ bool Configuration::resetKeepingCorrections(void) {
   co2CalibrationRequested = false;
   ledBarTestRequested = false;
   ledBarPreviewRequested = false;
+  ledBarColorTestRequested = false;
   commandRequested = false;
   otaNewFirmwareVersion = "";
   _offlineMode = false;

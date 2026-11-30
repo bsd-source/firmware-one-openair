@@ -55,6 +55,7 @@ public:
   void executeCo2Calibration(void);
   void executeLedBarTest(void);
   void executeLedBarPreview(void);
+  void executeLedBarColorTest(void);
   void executeLedBarPowerUpTest(void);
 };
 
