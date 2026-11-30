@@ -54,6 +54,7 @@ public:
   AgStateMachineState getLedState(void);
   void executeCo2Calibration(void);
   void executeLedBarTest(void);
+  void executeLedBarPreview(void);
   void executeLedBarPowerUpTest(void);
 };
 

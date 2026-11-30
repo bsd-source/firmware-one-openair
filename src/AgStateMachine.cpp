@@ -831,6 +831,46 @@ void StateMachine::executeLedBarTest(void) {
   handleLeds(AgStateMachineLedBarTest);
 }
 
+/**
+ * @brief Show every LED bar color used by the firmware, then restore the bar.
+ *
+ * Whole bar green, yellow, orange, red (air quality levels), then a green bar
+ * with the far-left LED cyan, white, purple (status warnings). ~3 s per step.
+ */
+void StateMachine::executeLedBarPreview(void) {
+  if (!config.isLedBarPreviewRequested() || !ag->isOne()) {
+    return;
+  }
+
+  struct Rgb {
+    uint8_t r, g, b;
+  };
+  static const Rgb levels[] = {
+      {RGB_COLOR_G}, {RGB_COLOR_Y}, {RGB_COLOR_O}, {RGB_COLOR_R}};
+  static const Rgb warnings[] = {
+      {RGB_WARN_WIFI}, {RGB_WARN_SERVER}, {RGB_WARN_CONFIG}};
+  const uint32_t stepMs = 3000;
+
+  logInfo("LED bar color preview");
+  disp.setText("LED colors", "preview", "...");
+  for (const Rgb &c : levels) {
+    fillLedBar(c.r, c.g, c.b);
+    ag->ledBar.show();
+    delay(stepMs);
+  }
+  for (const Rgb &c : warnings) {
+    fillLedBar(RGB_COLOR_G);
+    ag->ledBar.setColor(c.r, c.g, c.b, 0);
+    ag->ledBar.show();
+    delay(stepMs);
+  }
+
+  /** Restore the bar for the current state */
+  ag->ledBar.clear();
+  handleLeds(ledState);
+  ag->ledBar.show();
+}
+
 void StateMachine::executeLedBarPowerUpTest(void) {
   handleLeds(AgStateMachineLedBarPowerUpTest);
 }

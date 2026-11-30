@@ -446,6 +446,7 @@ void loop() {
     // Each state machine already has an independent request command check
     stateMachine.executeCo2Calibration();
     stateMachine.executeLedBarTest();
+    stateMachine.executeLedBarPreview();
   }
 }
 

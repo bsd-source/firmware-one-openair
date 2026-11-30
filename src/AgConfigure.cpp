@@ -60,6 +60,7 @@ JSON_PROP_DEF(ledBarBrightness);
 JSON_PROP_DEF(displayBrightness);
 JSON_PROP_DEF(co2CalibrationRequested);
 JSON_PROP_DEF(ledBarTestRequested);
+JSON_PROP_DEF(ledBarPreviewRequested);
 JSON_PROP_DEF(offlineMode);
 JSON_PROP_DEF(monitorDisplayCompensatedValues);
 JSON_PROP_DEF(corrections);
@@ -805,6 +806,20 @@ bool Configuration::parse(String data, bool isLocal) {
     }
   }
 
+  if (JSON.typeof_(root[jprop_ledBarPreviewRequested]) == "boolean") {
+    ledBarPreviewRequested = root[jprop_ledBarPreviewRequested];
+    if (ledBarPreviewRequested) {
+      logInfo(String(jprop_ledBarPreviewRequested) + String(": True"));
+    }
+  } else {
+    if (jsonTypeInvalid(root[jprop_ledBarPreviewRequested], "boolean")) {
+      failedMessage = jsonTypeInvalidMessage(
+          String(jprop_ledBarPreviewRequested), "boolean");
+      jsonInvalid();
+      return false;
+    }
+  }
+
   if (JSON.typeof_(root[jprop_ledBarTestRequested]) == "boolean") {
     ledBarTestRequested = root[jprop_ledBarTestRequested];
     if (ledBarTestRequested) {
@@ -1188,7 +1203,8 @@ bool Configuration::parse(String data, bool isLocal) {
     changed = true;
   }
 
-  if (ledBarTestRequested || co2CalibrationRequested) {
+  if (ledBarTestRequested || ledBarPreviewRequested ||
+      co2CalibrationRequested) {
     commandRequested = true;
     updated = true;
   }
@@ -1386,6 +1402,15 @@ bool Configuration::isLedBarTestRequested(void) {
 }
 
 /**
+ * @brief Get and clear the LED bar color preview request
+ */
+bool Configuration::isLedBarPreviewRequested(void) {
+  bool requested = ledBarPreviewRequested;
+  ledBarPreviewRequested = false;
+  return requested;
+}
+
+/**
  * @brief Reset default configure
  */
 void Configuration::reset(void) {
@@ -1463,6 +1488,7 @@ bool Configuration::resetKeepingCorrections(void) {
   _satellitesChanged = true;
   co2CalibrationRequested = false;
   ledBarTestRequested = false;
+  ledBarPreviewRequested = false;
   commandRequested = false;
   otaNewFirmwareVersion = "";
   _offlineMode = false;

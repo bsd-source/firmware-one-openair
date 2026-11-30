@@ -35,6 +35,7 @@ public:
 private:
   bool co2CalibrationRequested;
   bool ledBarTestRequested;
+  bool ledBarPreviewRequested = false;
   bool updated;
   bool commandRequested = false;
   String failedMessage;
@@ -110,6 +111,7 @@ public:
   ConfigurationControl getConfigurationControl(void);
   bool isCo2CalibrationRequested(void);
   bool isLedBarTestRequested(void);
+  bool isLedBarPreviewRequested(void);
   void reset(void);
   bool resetKeepingCorrections(void);
   bool setSlrCorrection(const char *target, float scale, float intercept);
