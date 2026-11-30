@@ -306,10 +306,10 @@ void OledDisplay::showWiFiProvisioning(bool firstRun, int countdown) {
 void OledDisplay::showDashboard(void) { showDashboard(DashBoardStatusNone); }
 
 /**
- * @brief 4-row dashboard: CO2, VOC, PM2.5, PM1.0. Label on the left, value
- * left-aligned in a column, unit in a fixed column on the right, divider
- * lines between rows. Labels and values are bold for layout "rows" and
- * regular for "rows-regular".
+ * @brief 4-row dashboard: CO2, VOC, PM2.5, PM1.0, drawn as a table: label,
+ * value right-aligned in the middle column, uppercase unit, with divider
+ * lines between rows and columns. Labels and values are bold for layout
+ * "rows" and regular for "rows-regular".
  */
 void OledDisplay::showDashboardRows(void) {
   struct Row {
@@ -317,10 +317,10 @@ void OledDisplay::showDashboardRows(void) {
     char value[8];
     const char *unit;
   };
-  Row rows[4] = {{"CO2", "-", "ppm"},
-                 {"VOC", "-", "index"},
-                 {"PM2.5", "-", "ug/m³"},
-                 {"PM1.0", "-", "ug/m³"}};
+  Row rows[4] = {{"CO2", "-", "PPM"},
+                 {"VOC", "-", "INDEX"},
+                 {"PM2.5", "-", "UG/M³"},
+                 {"PM1.0", "-", "UG/M³"}};
 
   int co2 = round(value.getAverage(Measurements::CO2));
   if (utils::isValidCO2(co2)) {
@@ -351,8 +351,10 @@ void OledDisplay::showDashboardRows(void) {
     snprintf(rows[3].value, sizeof(rows[3].value), "%d", pm01);
   }
 
-  const int valueX = 50;
-  const int unitX = 97;
+  const int line1X = 44;     /** label | value divider */
+  const int line2X = 92;     /** value | unit divider */
+  const int valueRight = 88; /** values are right-aligned to this x */
+  const int unitX = 96;
   const uint8_t *font = config.isDisplayLayoutRowsBold() ? u8g2_font_t0_16b_tf
                                                          : u8g2_font_t0_16_tf;
   DISP()->firstPage();
@@ -361,13 +363,16 @@ void OledDisplay::showDashboardRows(void) {
       int base = 16 * r + 13;
       DISP()->setFont(font);
       DISP()->drawUTF8(1, base, rows[r].label);
-      DISP()->drawStr(valueX, base, rows[r].value);
+      DISP()->drawStr(valueRight - DISP()->getStrWidth(rows[r].value), base,
+                      rows[r].value);
       DISP()->setFont(u8g2_font_t0_12_tf);
       DISP()->drawUTF8(unitX, base - 1, rows[r].unit);
       if (r < 3) {
         DISP()->drawHLine(0, 16 * r + 15, 128);
       }
     }
+    DISP()->drawVLine(line1X, 0, 64);
+    DISP()->drawVLine(line2X, 0, 64);
   } while (DISP()->nextPage());
 }
 
