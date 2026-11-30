@@ -110,6 +110,7 @@ public:
   int getCO2CalibrationAbcDays(void);
   LedBarMode getLedBarMode(void);
   bool isDisplayLayoutRows(void);
+  bool isDisplayLayoutRowsBold(void);
   String getLedBarModeName(void);
   bool getDisplayMode(void);
   String getMqttBrokerUri(void);

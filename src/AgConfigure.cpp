@@ -159,6 +159,13 @@ static bool isValidLocalModel(const String &model) {
 }
 
 /**
+ * @brief Check a display layout name
+ */
+static bool isValidDisplayLayout(const String &layout) {
+  return layout == "default" || layout == "rows" || layout == "rows-regular";
+}
+
+/**
  * @brief Check a LED bar mode name against every LedBarMode value
  */
 static bool isValidLedBarModeName(const String &mode) {
@@ -944,7 +951,7 @@ bool Configuration::parse(String data, bool isLocal) {
 
   if (JSON.typeof_(root[jprop_displayLayout]) == "string") {
     String layout = root[jprop_displayLayout];
-    if (layout == "default" || layout == "rows") {
+    if (isValidDisplayLayout(layout)) {
       String oldLayout = jconfig[jprop_displayLayout];
       if (layout != oldLayout) {
         jconfig[jprop_displayLayout] = layout;
@@ -1444,12 +1451,20 @@ LedBarMode Configuration::getLedBarMode(void) {
  * @return String
  */
 /**
- * @brief Whether the display uses the 4-row layout (CO2, VOC, PM2.5, PM1.0)
+ * @brief Whether the display uses a 4-row layout (CO2, VOC, PM2.5, PM1.0)
  */
 bool Configuration::isDisplayLayoutRows(void) {
   if (JSON.typeof_(jconfig[jprop_displayLayout]) != "string") {
     return false;
   }
+  String layout = jconfig[jprop_displayLayout];
+  return layout == "rows" || layout == "rows-regular";
+}
+
+/**
+ * @brief Whether the 4-row layout uses the bold font
+ */
+bool Configuration::isDisplayLayoutRowsBold(void) {
   String layout = jconfig[jprop_displayLayout];
   return layout == "rows";
 }
@@ -1763,7 +1778,7 @@ void Configuration::toConfig(const char *buf) {
   {
     String layout = jconfig[jprop_displayLayout];
     if (JSON.typeof_(jconfig[jprop_displayLayout]) != "string" ||
-        (layout != "default" && layout != "rows")) {
+        !isValidDisplayLayout(layout)) {
       jconfig[jprop_displayLayout] = jprop_displayLayout_default;
       changed = true;
       logInfo("toConfig: displayLayout changed");

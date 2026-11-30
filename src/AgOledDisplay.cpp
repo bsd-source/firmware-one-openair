@@ -306,8 +306,10 @@ void OledDisplay::showWiFiProvisioning(bool firstRun, int countdown) {
 void OledDisplay::showDashboard(void) { showDashboard(DashBoardStatusNone); }
 
 /**
- * @brief 4-row dashboard: CO2, VOC, PM2.5, PM1.0. Small label on the left,
- * bold value right-aligned before the unit, divider lines between rows.
+ * @brief 4-row dashboard: CO2, VOC, PM2.5, PM1.0. Label on the left, value
+ * left-aligned in a column, unit in a fixed column on the right, divider
+ * lines between rows. Labels and values are bold for layout "rows" and
+ * regular for "rows-regular".
  */
 void OledDisplay::showDashboardRows(void) {
   struct Row {
@@ -349,17 +351,19 @@ void OledDisplay::showDashboardRows(void) {
     snprintf(rows[3].value, sizeof(rows[3].value), "%d", pm01);
   }
 
+  const int valueX = 50;
   const int unitX = 97;
+  const uint8_t *font = config.isDisplayLayoutRowsBold() ? u8g2_font_t0_16b_tf
+                                                         : u8g2_font_t0_16_tf;
   DISP()->firstPage();
   do {
     for (int r = 0; r < 4; r++) {
       int base = 16 * r + 13;
+      DISP()->setFont(font);
+      DISP()->drawUTF8(1, base, rows[r].label);
+      DISP()->drawStr(valueX, base, rows[r].value);
       DISP()->setFont(u8g2_font_t0_12_tf);
-      DISP()->drawUTF8(1, base - 1, rows[r].label);
       DISP()->drawUTF8(unitX, base - 1, rows[r].unit);
-      DISP()->setFont(u8g2_font_t0_16b_tf);
-      DISP()->drawStr(unitX - 4 - DISP()->getStrWidth(rows[r].value), base,
-                      rows[r].value);
       if (r < 3) {
         DISP()->drawHLine(0, 16 * r + 15, 128);
       }
