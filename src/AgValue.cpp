@@ -549,6 +549,9 @@ float Measurements::getAverage(MeasurementType type, int ch) {
   case NOx:
     measurementAverage = _nox.update.avg;
     break;
+  case PM01:
+    measurementAverage = _pm_01[ch].update.avg;
+    break;
   case PM25:
     measurementAverage = _pm_25[ch].update.avg;
     break;

@@ -23,6 +23,7 @@ private:
   } xbm_icon_t;
 
   void showTempHum(bool hasStatus);
+  void showDashboardRows(void);
   void setCentralText(int y, String text);
   void setCentralText(int y, const char *text);
   void showIcon(int x, int y, xbm_icon_t *icon);

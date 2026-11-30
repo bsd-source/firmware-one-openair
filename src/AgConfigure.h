@@ -109,6 +109,7 @@ public:
   bool isPmStandardInUSAQI(void);
   int getCO2CalibrationAbcDays(void);
   LedBarMode getLedBarMode(void);
+  bool isDisplayLayoutRows(void);
   String getLedBarModeName(void);
   bool getDisplayMode(void);
   String getMqttBrokerUri(void);

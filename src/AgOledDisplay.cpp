@@ -306,6 +306,68 @@ void OledDisplay::showWiFiProvisioning(bool firstRun, int countdown) {
 void OledDisplay::showDashboard(void) { showDashboard(DashBoardStatusNone); }
 
 /**
+ * @brief 4-row dashboard: CO2, VOC, PM2.5, PM1.0. Small label on the left,
+ * bold value right-aligned before the unit, divider lines between rows.
+ */
+void OledDisplay::showDashboardRows(void) {
+  struct Row {
+    const char *label;
+    char value[8];
+    const char *unit;
+  };
+  Row rows[4] = {{"CO2", "-", "ppm"},
+                 {"VOC", "-", "index"},
+                 {"PM2.5", "-", "ug/m³"},
+                 {"PM1.0", "-", "ug/m³"}};
+
+  int co2 = round(value.getAverage(Measurements::CO2));
+  if (utils::isValidCO2(co2)) {
+    snprintf(rows[0].value, sizeof(rows[0].value), "%d", co2);
+  }
+
+  int tvoc = round(value.getAverage(Measurements::TVOC));
+  if (utils::isValidVOC(tvoc)) {
+    snprintf(rows[1].value, sizeof(rows[1].value), "%d", tvoc);
+  }
+
+  int pm25 = round(value.getAverage(Measurements::PM25));
+  if (utils::isValidPm(pm25)) {
+    if (config.hasSensorSHT && config.isPMCorrectionEnabled()) {
+      pm25 = round(value.getCorrectedPM25(true));
+    }
+    if (config.isPmStandardInUSAQI()) {
+      snprintf(rows[2].value, sizeof(rows[2].value), "%d",
+               ag->pms5003.convertPm25ToUsAqi(pm25));
+      rows[2].unit = "AQI";
+    } else {
+      snprintf(rows[2].value, sizeof(rows[2].value), "%d", pm25);
+    }
+  }
+
+  int pm01 = round(value.getAverage(Measurements::PM01));
+  if (utils::isValidPm(pm01)) {
+    snprintf(rows[3].value, sizeof(rows[3].value), "%d", pm01);
+  }
+
+  const int unitX = 97;
+  DISP()->firstPage();
+  do {
+    for (int r = 0; r < 4; r++) {
+      int base = 16 * r + 13;
+      DISP()->setFont(u8g2_font_t0_12_tf);
+      DISP()->drawUTF8(1, base - 1, rows[r].label);
+      DISP()->drawUTF8(unitX, base - 1, rows[r].unit);
+      DISP()->setFont(u8g2_font_t0_16b_tf);
+      DISP()->drawStr(unitX - 4 - DISP()->getStrWidth(rows[r].value), base,
+                      rows[r].value);
+      if (r < 3) {
+        DISP()->drawHLine(0, 16 * r + 15, 128);
+      }
+    }
+  } while (DISP()->nextPage());
+}
+
+/**
  * @brief Update dashboard content and error status
  *
  */
@@ -321,6 +383,11 @@ void OledDisplay::showDashboard(DashboardStatus status) {
       .height = 0,
       .icon = nullptr,
   };
+
+  if (ag->isOne() && config.isDisplayLayoutRows()) {
+    showDashboardRows();
+    return;
+  }
 
   if (ag->isOne() || ag->isPro3_3() || ag->isPro4_2()) {
     DISP()->firstPage();

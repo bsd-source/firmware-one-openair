@@ -47,6 +47,7 @@ JSON_PROP_DEF(model);
 JSON_PROP_DEF(country);
 JSON_PROP_DEF(pmStandard);
 JSON_PROP_DEF(ledBarMode);
+JSON_PROP_DEF(displayLayout);
 JSON_PROP_DEF(abcDays);
 JSON_PROP_DEF(tvocLearningOffset);
 JSON_PROP_DEF(noxLearningOffset);
@@ -78,6 +79,7 @@ JSON_PROP_DEF(cellOperatorFailCount);
 #define jprop_model_default                           ""
 #define jprop_country_default                         "TH"
 #define jprop_pmStandard_default                      getPMStandardString(false)
+#define jprop_displayLayout_default                   "default"
 #define jprop_ledBarMode_default                      getLedBarModeName(LedBarMode::LedBarModeCO2)
 #define jprop_abcDays_default                         8
 #define jprop_tvocLearningOffset_default              12
@@ -618,6 +620,7 @@ void Configuration::defaultConfig(bool persist) {
   if (ag->isOne()) {
     jconfig[jprop_ledBarMode] = jprop_ledBarMode_default;
   }
+  jconfig[jprop_displayLayout] = jprop_displayLayout_default;
   jconfig[jprop_tvocLearningOffset] = jprop_tvocLearningOffset_default;
   jconfig[jprop_noxLearningOffset] = jprop_noxLearningOffset_default;
   jconfig[jprop_abcDays] = jprop_abcDays_default;
@@ -936,6 +939,29 @@ bool Configuration::parse(String data, bool isLocal) {
         jsonInvalid();
         return false;
       }
+    }
+  }
+
+  if (JSON.typeof_(root[jprop_displayLayout]) == "string") {
+    String layout = root[jprop_displayLayout];
+    if (layout == "default" || layout == "rows") {
+      String oldLayout = jconfig[jprop_displayLayout];
+      if (layout != oldLayout) {
+        jconfig[jprop_displayLayout] = layout;
+        changed = true;
+        configLogInfo(String(jprop_displayLayout), oldLayout, layout);
+      }
+    } else {
+      failedMessage = jsonValueInvalidMessage(String(jprop_displayLayout), layout);
+      jsonInvalid();
+      return false;
+    }
+  } else {
+    if (jsonTypeInvalid(root[jprop_displayLayout], "string")) {
+      failedMessage =
+          jsonTypeInvalidMessage(String(jprop_displayLayout), "string");
+      jsonInvalid();
+      return false;
     }
   }
 
@@ -1417,6 +1443,17 @@ LedBarMode Configuration::getLedBarMode(void) {
  *
  * @return String
  */
+/**
+ * @brief Whether the display uses the 4-row layout (CO2, VOC, PM2.5, PM1.0)
+ */
+bool Configuration::isDisplayLayoutRows(void) {
+  if (JSON.typeof_(jconfig[jprop_displayLayout]) != "string") {
+    return false;
+  }
+  String layout = jconfig[jprop_displayLayout];
+  return layout == "rows";
+}
+
 String Configuration::getLedBarModeName(void) {
   String mode = jconfig[jprop_ledBarMode];
   return mode;
@@ -1720,6 +1757,17 @@ void Configuration::toConfig(const char *buf) {
     jconfig[jprop_pmStandard] = jprop_pmStandard_default;
     changed = true;
     logInfo("toConfig: pmStandard changed");
+  }
+
+  /** validate display layout */
+  {
+    String layout = jconfig[jprop_displayLayout];
+    if (JSON.typeof_(jconfig[jprop_displayLayout]) != "string" ||
+        (layout != "default" && layout != "rows")) {
+      jconfig[jprop_displayLayout] = jprop_displayLayout_default;
+      changed = true;
+      logInfo("toConfig: displayLayout changed");
+    }
   }
 
   /** validate led bar mode */
