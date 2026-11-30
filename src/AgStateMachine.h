@@ -28,6 +28,7 @@ private:
   int co2handleLeds(void);
   int pm25handleLeds(void);
   int iaqsHandleLeds(void);
+  int fillLedBar(uint8_t r, uint8_t g, uint8_t b);
   void co2Calibration(void);
   void ledBarTest(void);
   void ledBarPowerUpTest(void);

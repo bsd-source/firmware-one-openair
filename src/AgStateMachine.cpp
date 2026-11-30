@@ -14,8 +14,12 @@
 #define RGB_COLOR_G 0, 255, 0   /** Green */
 #define RGB_COLOR_Y 255, 255, 0 /** Yellow */
 #define RGB_COLOR_O 255, 128, 0 /** Orange */
-#define RGB_COLOR_P 180, 0, 255 /** Purple */
 #define RGB_COLOR_CLEAR 0, 0, 0 /** No color */
+
+/** Warning colors: kept distinct from the air quality colors above */
+#define RGB_WARN_WIFI 0, 255, 255     /** Cyan: WiFi lost / connect failed */
+#define RGB_WARN_SERVER 255, 255, 255 /** White: server unreachable */
+#define RGB_WARN_CONFIG 180, 0, 255   /** Purple: sensor config failed */
 
 /**
  * @brief Animation LED bar with color
@@ -85,190 +89,55 @@ bool StateMachine::sensorhandleLeds(void) {
 }
 
 /**
- * @brief Show CO2 LED status
+ * @brief Fill the whole LED bar with one color. Status warnings (WiFi lost,
+ * server lost, etc.) overwrite the far-left LED (index 0) afterwards.
+ *
+ * @return total number of LEDs used (always all of them)
+ */
+int StateMachine::fillLedBar(uint8_t r, uint8_t g, uint8_t b) {
+  int numLeds = ag->ledBar.getNumberOfLeds();
+  for (int i = 0; i < numLeds; i++) {
+    ag->ledBar.setColor(r, g, b, i);
+  }
+  return numLeds;
+}
+
+/**
+ * @brief Show CO2 LED status: whole bar in the color of the current level
  *
  * @return return total number of led that are used on the monitor
  */
 int StateMachine::co2handleLeds(void) {
-  int totalUsed = ag->ledBar.getNumberOfLeds();
   int co2Value = round(value.getAverage(Measurements::CO2));
-  if (co2Value <= 600) {
-    /** G; 1 */
-    ag->ledBar.setColor(RGB_COLOR_G, ag->ledBar.getNumberOfLeds() - 1);
-    totalUsed = 1;
-  } else if (co2Value <= 800) {
-    /** GG; 2 */
-    ag->ledBar.setColor(RGB_COLOR_G, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_G, ag->ledBar.getNumberOfLeds() - 2);
-    totalUsed = 2;
+  if (co2Value <= 800) {
+    return fillLedBar(RGB_COLOR_G);
   } else if (co2Value <= 1000) {
-    /** YYY; 3 */
-    ag->ledBar.setColor(RGB_COLOR_Y, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_Y, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_Y, ag->ledBar.getNumberOfLeds() - 3);
-    totalUsed = 3;
-  } else if (co2Value <= 1250) {
-    /** OOOO; 4 */
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 4);
-    totalUsed = 4;
+    return fillLedBar(RGB_COLOR_Y);
   } else if (co2Value <= 1500) {
-    /** OOOOO; 5 */
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 5);
-    totalUsed = 5;
-  } else if (co2Value <= 1750) {
-    /** RRRRRR; 6 */
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 5);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 6);
-    totalUsed = 6;
-  } else if (co2Value <= 2000) {
-    /** RRRRRRR; 7 */
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 5);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 6);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 7);
-    totalUsed = 7;
-  } else if (co2Value <= 3000) {
-    /** PPPPPPPP; 8 */
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 5);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 6);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 7);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 8);
-    totalUsed = 8;
-  } else { /** > 3000 */
-    /* PRPRPRPRP; 9 */
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 5);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 6);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 7);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 8);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 9);
-    totalUsed = 9;
+    return fillLedBar(RGB_COLOR_O);
   }
-
-  return totalUsed;
+  return fillLedBar(RGB_COLOR_R);
 }
 
 /**
- * @brief Show PM2.5 LED status
+ * @brief Show PM2.5 LED status: whole bar in the color of the current level
  *
  * @return return total number of led that are used on the monitor
  */
 int StateMachine::pm25handleLeds(void) {
-  int totalUsed = ag->ledBar.getNumberOfLeds();
-
   int pm25Value = round(value.getAverage(Measurements::PM25));
   if (config.hasSensorSHT && config.isPMCorrectionEnabled()) {
     pm25Value = round(value.getCorrectedPM25(true));
   }
 
-  if (pm25Value <= 5) {
-    /** G; 1 */
-    ag->ledBar.setColor(RGB_COLOR_G, ag->ledBar.getNumberOfLeds() - 1);
-    totalUsed = 1;
-  } else if (pm25Value <= 9) {
-    /** GG; 2 */
-    ag->ledBar.setColor(RGB_COLOR_G, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_G, ag->ledBar.getNumberOfLeds() - 2);
-    totalUsed = 2;
-  } else if (pm25Value <= 20) {
-    /** YYY; 3 */
-    ag->ledBar.setColor(RGB_COLOR_Y, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_Y, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_Y, ag->ledBar.getNumberOfLeds() - 3);
-    totalUsed = 3;
+  if (pm25Value <= 9) {
+    return fillLedBar(RGB_COLOR_G);
   } else if (pm25Value <= 35) {
-    /** YYYY; 4 */
-    ag->ledBar.setColor(RGB_COLOR_Y, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_Y, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_Y, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_Y, ag->ledBar.getNumberOfLeds() - 4);
-    totalUsed = 4;
-  } else if (pm25Value <= 45) {
-    /** OOOOO; 5 */
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 5);
-    totalUsed = 5;
+    return fillLedBar(RGB_COLOR_Y);
   } else if (pm25Value <= 55) {
-    /** OOOOOO; 6 */
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 5);
-    ag->ledBar.setColor(RGB_COLOR_O, ag->ledBar.getNumberOfLeds() - 6);
-    totalUsed = 6;
-  } else if (pm25Value <= 100) {
-    /** RRRRRRR; 7 */
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 5);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 6);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 7);
-    totalUsed = 7;
-  } else if (pm25Value <= 125) {
-    /** RRRRRRRR; 8 */
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 5);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 6);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 7);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 8);
-    totalUsed = 8;
-  } else if (pm25Value <= 225) {
-    /** PPPPPPPPP; 9 */
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 5);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 6);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 7);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 8);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 9);
-    totalUsed = 9;
-  } else { /** > 225 */
-    /* PRPRPRPRP; 9 */
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 1);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 2);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 3);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 4);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 5);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 6);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 7);
-    ag->ledBar.setColor(RGB_COLOR_R, ag->ledBar.getNumberOfLeds() - 8);
-    ag->ledBar.setColor(RGB_COLOR_P, ag->ledBar.getNumberOfLeds() - 9);
-    totalUsed = 9;
+    return fillLedBar(RGB_COLOR_O);
   }
-
-  return totalUsed;
+  return fillLedBar(RGB_COLOR_R);
 }
 
 /**
@@ -763,7 +632,7 @@ void StateMachine::handleLeds(AgStateMachineState state) {
     /** Cannot connect to WiFi (e.g. wrong password, WPA Enterprise etc.) */
     if (ag->isOne()) {
       ag->ledBar.clear();
-      ag->ledBar.setColor(255, 0, 0);
+      ag->ledBar.setColor(RGB_WARN_WIFI);
     } else {
       ag->statusLed.setOff();
 
@@ -782,7 +651,7 @@ void StateMachine::handleLeds(AgStateMachineState state) {
      * whitelisting needed etc. */
     if (ag->isOne()) {
       ag->ledBar.clear();
-      ag->ledBar.setColor(233, 183, 54); /** orange */
+      ag->ledBar.setColor(RGB_WARN_SERVER);
     } else {
       ag->statusLed.setOff();
       for (int j = 0; j < 3; j++) {
@@ -799,7 +668,7 @@ void StateMachine::handleLeds(AgStateMachineState state) {
     /** Server reachable but sensor not configured correctly */
     if (ag->isOne()) {
       ag->ledBar.clear();
-      ag->ledBar.setColor(139, 24, 248); /** violet */
+      ag->ledBar.setColor(RGB_WARN_CONFIG);
     } else {
       ag->statusLed.setOff();
       for (int j = 0; j < 3; j++) {
@@ -820,12 +689,11 @@ void StateMachine::handleLeds(AgStateMachineState state) {
         /** IAQS mode: suppress the score bar so only the notification LED
          *  is visible. */
         ag->ledBar.clear();
-        ag->ledBar.setColor(255, 0, 0, 0);
+        ag->ledBar.setColor(RGB_WARN_WIFI, 0);
       } else {
-        bool allUsed = sensorhandleLeds();
-        if (allUsed == false) {
-          ag->ledBar.setColor(255, 0, 0, 0);
-        }
+        sensorhandleLeds();
+        /** Warning always overwrites the far-left LED */
+        ag->ledBar.setColor(RGB_WARN_WIFI, 0);
       }
     } else {
       ag->statusLed.setOff();
@@ -838,12 +706,11 @@ void StateMachine::handleLeds(AgStateMachineState state) {
     if (ag->isOne()) {
       if (config.getLedBarMode() == LedBarMode::LedBarModeIaqs) {
         ag->ledBar.clear();
-        ag->ledBar.setColor(233, 183, 54, 0);
+        ag->ledBar.setColor(RGB_WARN_SERVER, 0);
       } else {
-        bool allUsed = sensorhandleLeds();
-        if (allUsed == false) {
-          ag->ledBar.setColor(233, 183, 54, 0);
-        }
+        sensorhandleLeds();
+        /** Warning always overwrites the far-left LED */
+        ag->ledBar.setColor(RGB_WARN_SERVER, 0);
       }
     } else {
       ag->statusLed.setOff();
@@ -856,12 +723,11 @@ void StateMachine::handleLeds(AgStateMachineState state) {
     if (ag->isOne()) {
       if (config.getLedBarMode() == LedBarMode::LedBarModeIaqs) {
         ag->ledBar.clear();
-        ag->ledBar.setColor(139, 24, 248, 0);
+        ag->ledBar.setColor(RGB_WARN_CONFIG, 0);
       } else {
-        bool allUsed = sensorhandleLeds();
-        if (allUsed == false) {
-          ag->ledBar.setColor(139, 24, 248, 0);
-        }
+        sensorhandleLeds();
+        /** Warning always overwrites the far-left LED */
+        ag->ledBar.setColor(RGB_WARN_CONFIG, 0);
       }
     } else {
       ag->statusLed.setOff();
