@@ -145,6 +145,7 @@ public:
   void setOfflineMode(bool offline);
   void setOfflineModeWithoutSave(bool offline);
   bool isCloudConnectionDisabled(void);
+  bool isFirmwareUpdateDisabled(void);
   void setDisableCloudConnection(bool disable);
   bool isLedBarModeChanged(void);
   bool isMonitorDisplayCompensatedValues(void);

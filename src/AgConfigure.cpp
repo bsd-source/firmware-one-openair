@@ -56,6 +56,7 @@ JSON_PROP_DEF(temperatureUnit);
 JSON_PROP_DEF(configurationControl);
 JSON_PROP_DEF(postDataToAirGradient);
 JSON_PROP_DEF(disableCloudConnection);
+JSON_PROP_DEF(disableFirmwareUpdate);
 JSON_PROP_DEF(ledBarBrightness);
 JSON_PROP_DEF(displayBrightness);
 JSON_PROP_DEF(co2CalibrationRequested);
@@ -87,6 +88,7 @@ JSON_PROP_DEF(cellOperatorFailCount);
 #define jprop_configurationControl_default            String(CONFIGURATION_CONTROL_NAME[ConfigurationControl::ConfigurationControlBoth])
 #define jprop_postDataToAirGradient_default           true
 #define jprop_disableCloudConnection_default          false
+#define jprop_disableFirmwareUpdate_default           false
 #define jprop_ledBarBrightness_default                100
 #define jprop_displayBrightness_default               100
 #define jprop_offlineMode_default                     false
@@ -605,6 +607,7 @@ void Configuration::defaultConfig(bool persist) {
   jconfig[jprop_pmStandard] = jprop_pmStandard_default;
   jconfig[jprop_temperatureUnit] = jprop_temperatureUnit_default;
   jconfig[jprop_disableCloudConnection] = jprop_disableCloudConnection_default;
+  jconfig[jprop_disableFirmwareUpdate] = jprop_disableFirmwareUpdate_default;
   jconfig[jprop_postDataToAirGradient] = jprop_postDataToAirGradient_default;
   if (ag->isOne()) {
     jconfig[jprop_ledBarBrightness] = jprop_ledBarBrightness_default;
@@ -912,6 +915,27 @@ bool Configuration::parse(String data, bool isLocal) {
           jsonTypeInvalidMessage(String(jprop_ledBarTestRequested), "boolean");
       jsonInvalid();
       return false;
+    }
+  }
+
+  /** Only settable locally, so the cloud cannot re-enable updates */
+  if (isLocal) {
+    if (JSON.typeof_(root[jprop_disableFirmwareUpdate]) == "boolean") {
+      bool disable = root[jprop_disableFirmwareUpdate];
+      bool oldDisable = jconfig[jprop_disableFirmwareUpdate];
+      if (disable != oldDisable) {
+        jconfig[jprop_disableFirmwareUpdate] = disable;
+        changed = true;
+        logInfo(String("Set disableFirmwareUpdate to ") +
+                (disable ? "true" : "false"));
+      }
+    } else {
+      if (jsonTypeInvalid(root[jprop_disableFirmwareUpdate], "boolean")) {
+        failedMessage = jsonTypeInvalidMessage(
+            String(jprop_disableFirmwareUpdate), "boolean");
+        jsonInvalid();
+        return false;
+      }
     }
   }
 
@@ -1814,6 +1838,13 @@ void Configuration::toConfig(const char *buf) {
     logInfo("toConfig: disableCloudConnection changed");
   }
 
+  /** validate disableFirmwareUpdate configuration */
+  if (JSON.typeof_(jconfig[jprop_disableFirmwareUpdate]) != "boolean") {
+    jconfig[jprop_disableFirmwareUpdate] = jprop_disableFirmwareUpdate_default;
+    changed = true;
+    logInfo("toConfig: disableFirmwareUpdate changed");
+  }
+
   /** validate extendedPmMeasures configuration */
   if (JSON.typeof_(jconfig[jprop_extendedPmMeasures]) != "boolean") {
     isConfigFieldInvalid = true;
@@ -2041,6 +2072,17 @@ void Configuration::setOfflineMode(bool offline) {
 
 void Configuration::setOfflineModeWithoutSave(bool offline) {
   _offlineMode = offline;
+}
+
+/**
+ * @brief Whether automatic firmware update (OTA) checks are disabled
+ */
+bool Configuration::isFirmwareUpdateDisabled(void) {
+  if (JSON.typeof_(jconfig[jprop_disableFirmwareUpdate]) != "boolean") {
+    return false;
+  }
+  bool disabled = jconfig[jprop_disableFirmwareUpdate];
+  return disabled;
 }
 
 bool Configuration::isCloudConnectionDisabled(void) {

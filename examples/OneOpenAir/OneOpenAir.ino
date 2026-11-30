@@ -762,6 +762,10 @@ void checkForFirmwareUpdate(void) {
     Serial.println("Cloud connection is disabled, skip firmware update");
     return;
   }
+  if (configuration.isFirmwareUpdateDisabled()) {
+    Serial.println("Firmware update is disabled, skip firmware update");
+    return;
+  }
 
   AirgradientOTA *agOta;
   if (networkOption == UseWifi) {
