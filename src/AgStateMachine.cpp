@@ -1,6 +1,7 @@
 #include "AgStateMachine.h"
 #include "AgOledDisplay.h"
 #include "Main/GoIaqs.h"
+#include "Main/utils.h"
 
 #define LED_TEST_BLINK_DELAY 50   /** ms */
 #define LED_FAST_BLINK_DELAY 250  /** ms */
@@ -69,6 +70,9 @@ bool StateMachine::sensorhandleLeds(void) {
     break;
   case LedBarMode::LedBarModeIaqs:
     totalLedUsed = iaqsHandleLeds();
+    break;
+  case LedBarMode::LedBarModeVoc:
+    totalLedUsed = vocHandleLeds();
     break;
   default:
     ag->ledBar.clear();
@@ -186,6 +190,32 @@ int StateMachine::iaqsHandleLeds(void) {
                 pmScore, coScore, ledsLit);
 
   return ledsLit;
+}
+
+/**
+ * @brief Show TVOC index LED status: whole bar in the color of the current
+ * level
+ *
+ * The Sensirion VOC index is relative to the recent baseline of the room
+ * (100 = typical). While the index is invalid (SGP41 warming up or failed)
+ * no LED is lit.
+ *
+ * @return return total number of led that are used on the monitor
+ */
+int StateMachine::vocHandleLeds(void) {
+  int vocValue = round(value.getAverage(Measurements::TVOC));
+  if (!utils::isValidVOC(vocValue)) {
+    return 0;
+  }
+
+  if (vocValue <= 150) {
+    return fillLedBar(RGB_COLOR_G);
+  } else if (vocValue <= 250) {
+    return fillLedBar(RGB_COLOR_Y);
+  } else if (vocValue <= 350) {
+    return fillLedBar(RGB_COLOR_O);
+  }
+  return fillLedBar(RGB_COLOR_R);
 }
 
 void StateMachine::co2Calibration(void) {

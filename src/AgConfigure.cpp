@@ -21,6 +21,7 @@ const char *LED_BAR_MODE_NAMES[] = {
     [LedBarModePm] = "pm",
     [LedBarModeCO2] = "co2",
     [LedBarModeIaqs] = "iaqs",
+    [LedBarModeVoc] = "voc",
 };
 
 const char *PM_CORRECTION_ALGORITHM_NAMES[] = {
@@ -143,6 +144,8 @@ String Configuration::getLedBarModeName(LedBarMode mode) {
     return String(LED_BAR_MODE_NAMES[LedBarModeCO2]);
   } else if (mode == LedBarModeIaqs) {
     return String(LED_BAR_MODE_NAMES[LedBarModeIaqs]);
+  } else if (mode == LedBarModeVoc) {
+    return String(LED_BAR_MODE_NAMES[LedBarModeVoc]);
   }
   return String("unknown");
 }
@@ -823,7 +826,8 @@ bool Configuration::parse(String data, bool isLocal) {
     if (mode == getLedBarModeName(LedBarMode::LedBarModeCO2) ||
         mode == getLedBarModeName(LedBarMode::LedBarModeOff) ||
         mode == getLedBarModeName(LedBarMode::LedBarModePm) ||
-        mode == getLedBarModeName(LedBarMode::LedBarModeIaqs)) {
+        mode == getLedBarModeName(LedBarMode::LedBarModeIaqs) ||
+        mode == getLedBarModeName(LedBarMode::LedBarModeVoc)) {
       String oldMode = jconfig[jprop_ledBarMode];
       if (mode != oldMode) {
         jconfig[jprop_ledBarMode] = mode;
@@ -1285,6 +1289,9 @@ LedBarMode Configuration::getLedBarMode(void) {
   }
   if (mode == getLedBarModeName(LedBarModeIaqs)) {
     return LedBarModeIaqs;
+  }
+  if (mode == getLedBarModeName(LedBarModeVoc)) {
+    return LedBarModeVoc;
   }
   return LedBarModeOff;
 }

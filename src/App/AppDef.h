@@ -84,6 +84,9 @@ enum LedBarMode {
 
   /** Use LED bar to show GO IAQS Starter Score (PM2.5 + CO2) */
   LedBarModeIaqs,
+
+  /** Use LED bar for show TVOC index level */
+  LedBarModeVoc,
 };
 
 enum ConfigurationControl {
