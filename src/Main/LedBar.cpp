@@ -122,9 +122,9 @@ void LedBar::show(void) {
   if (enabled == false) {
     return;
   }
-  if (pixel()->canShow()) {
-    pixel()->show();
-  }
+  // show() itself waits out the <=300 us latch time; skipping when
+  // !canShow() would silently drop this update
+  pixel()->show();
 }
 
 /**
