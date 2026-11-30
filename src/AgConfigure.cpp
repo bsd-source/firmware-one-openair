@@ -155,6 +155,18 @@ static bool isValidLocalModel(const String &model) {
 }
 
 /**
+ * @brief Check a LED bar mode name against every LedBarMode value
+ */
+static bool isValidLedBarModeName(const String &mode) {
+  for (const char *name : LED_BAR_MODE_NAMES) {
+    if (mode == name) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  * @brief Get LedBarMode Name
  *
  * @param mode LedBarMode value
@@ -906,11 +918,7 @@ bool Configuration::parse(String data, bool isLocal) {
   _ledBarModeChanged = false;
   if (JSON.typeof_(root[jprop_ledBarMode]) == "string") {
     String mode = root[jprop_ledBarMode];
-    if (mode == getLedBarModeName(LedBarMode::LedBarModeCO2) ||
-        mode == getLedBarModeName(LedBarMode::LedBarModeOff) ||
-        mode == getLedBarModeName(LedBarMode::LedBarModePm) ||
-        mode == getLedBarModeName(LedBarMode::LedBarModeIaqs) ||
-        mode == getLedBarModeName(LedBarMode::LedBarModeVoc)) {
+    if (isValidLedBarModeName(mode)) {
       String oldMode = jconfig[jprop_ledBarMode];
       if (mode != oldMode) {
         jconfig[jprop_ledBarMode] = mode;
@@ -1695,10 +1703,7 @@ void Configuration::toConfig(const char *buf) {
     isConfigFieldInvalid = true;
   } else {
     String mode = jconfig[jprop_ledBarMode];
-    if (mode != getLedBarModeName(LedBarMode::LedBarModeCO2) &&
-        mode != getLedBarModeName(LedBarMode::LedBarModeOff) &&
-        mode != getLedBarModeName(LedBarMode::LedBarModePm) &&
-        mode != getLedBarModeName(LedBarMode::LedBarModeIaqs)) {
+    if (!isValidLedBarModeName(mode)) {
       isConfigFieldInvalid = true;
     } else {
       isConfigFieldInvalid = false;
