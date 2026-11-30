@@ -306,7 +306,8 @@ void OledDisplay::showWiFiProvisioning(bool firstRun, int countdown) {
 void OledDisplay::showDashboard(void) { showDashboard(DashBoardStatusNone); }
 
 /**
- * @brief 4-row dashboard: CO2, VOC, PM2.5, PM1.0, drawn as a table: label,
+ * @brief Rows dashboard: up to 4 readings chosen by "displayRows" (default
+ * CO2, VOC, PM2.5, PM1.0), drawn as a table: label,
  * value right-aligned in the middle column, uppercase unit, with divider
  * lines between rows and columns. Labels and values are bold for layout
  * "rows" and regular for "rows-regular".
@@ -317,38 +318,95 @@ void OledDisplay::showDashboardRows(void) {
     char value[8];
     const char *unit;
   };
-  Row rows[4] = {{"CO2", "-", "PPM"},
-                 {"VOC", "-", "INDEX"},
-                 {"PM2.5", "-", "UG/M³"},
-                 {"PM1.0", "-", "UG/M³"}};
+  String keys[4];
+  int numRows = config.getDisplayRows(keys);
+  Row rows[4];
 
-  int co2 = round(value.getAverage(Measurements::CO2));
-  if (utils::isValidCO2(co2)) {
-    snprintf(rows[0].value, sizeof(rows[0].value), "%d", co2);
-  }
-
-  int tvoc = round(value.getAverage(Measurements::TVOC));
-  if (utils::isValidVOC(tvoc)) {
-    snprintf(rows[1].value, sizeof(rows[1].value), "%d", tvoc);
-  }
-
-  int pm25 = round(value.getAverage(Measurements::PM25));
-  if (utils::isValidPm(pm25)) {
-    if (config.hasSensorSHT && config.isPMCorrectionEnabled()) {
-      pm25 = round(value.getCorrectedPM25(true));
-    }
-    if (config.isPmStandardInUSAQI()) {
-      snprintf(rows[2].value, sizeof(rows[2].value), "%d",
-               ag->pms5003.convertPm25ToUsAqi(pm25));
-      rows[2].unit = "AQI";
+  for (int r = 0; r < numRows; r++) {
+    Row &row = rows[r];
+    const String &key = keys[r];
+    strcpy(row.value, "-");
+    row.label = "?";
+    row.unit = "";
+    if (key == "co2") {
+      row.label = "CO2";
+      row.unit = "PPM";
+      int v = round(value.getAverage(Measurements::CO2));
+      if (utils::isValidCO2(v)) {
+        snprintf(row.value, sizeof(row.value), "%d", v);
+      }
+    } else if (key == "voc" || key == "nox") {
+      bool voc = key == "voc";
+      row.label = voc ? "VOC" : "NOx";
+      row.unit = "INDEX";
+      int v = round(value.getAverage(voc ? Measurements::TVOC
+                                         : Measurements::NOx));
+      if (voc ? utils::isValidVOC(v) : utils::isValidNOx(v)) {
+        snprintf(row.value, sizeof(row.value), "%d", v);
+      }
+    } else if (key == "temp") {
+      row.label = "TEMP";
+      bool f = config.isTemperatureUnitInF();
+      row.unit = f ? "°F" : "°C";
+      float t = value.getCorrectedTempHum(Measurements::Temperature, 1);
+      if (utils::isValidTemperature(t)) {
+        snprintf(row.value, sizeof(row.value), "%.1f",
+                 f ? utils::degreeC_To_F(t) : t);
+      }
+    } else if (key == "rhum") {
+      row.label = "HUM";
+      row.unit = "%";
+      float h = value.getCorrectedTempHum(Measurements::Humidity, 1);
+      if (utils::isValidHumidity(h)) {
+        snprintf(row.value, sizeof(row.value), "%d", (int)round(h));
+      }
+    } else if (key == "pm25") {
+      row.label = "PM2.5";
+      row.unit = "UG/M³";
+      int pm25 = round(value.getAverage(Measurements::PM25));
+      if (utils::isValidPm(pm25)) {
+        if (config.hasSensorSHT && config.isPMCorrectionEnabled()) {
+          pm25 = round(value.getCorrectedPM25(true));
+        }
+        if (config.isPmStandardInUSAQI()) {
+          pm25 = ag->pms5003.convertPm25ToUsAqi(pm25);
+          row.unit = "AQI";
+        }
+        snprintf(row.value, sizeof(row.value), "%d", pm25);
+      }
+    } else if (key == "pm01" || key == "pm10") {
+      bool pm1 = key == "pm01";
+      row.label = pm1 ? "PM1.0" : "PM10";
+      row.unit = "UG/M³";
+      int v = round(value.getAverage(pm1 ? Measurements::PM01
+                                         : Measurements::PM10));
+      if (utils::isValidPm(v)) {
+        snprintf(row.value, sizeof(row.value), "%d", v);
+      }
     } else {
-      snprintf(rows[2].value, sizeof(rows[2].value), "%d", pm25);
+      /** Particle counts per 0.1 L */
+      static const struct {
+        const char *key;
+        const char *label;
+        Measurements::MeasurementType type;
+      } counts[] = {{"pc03", "PC0.3", Measurements::PM03_PC},
+                    {"pc05", "PC0.5", Measurements::PM05_PC},
+                    {"pc01", "PC1.0", Measurements::PM01_PC},
+                    {"pc25", "PC2.5", Measurements::PM25_PC},
+                    {"pc5", "PC5.0", Measurements::PM5_PC},
+                    {"pc10", "PC10", Measurements::PM10_PC}};
+      for (const auto &c : counts) {
+        if (key == c.key) {
+          row.label = c.label;
+          row.unit = "/0.1L";
+          int v = round(value.getAverage(c.type));
+          if (utils::isValidPm03Count(v)) {
+            snprintf(row.value, sizeof(row.value), "%d", v);
+          }
+          break;
+        }
+      }
     }
-  }
-
-  int pm01 = round(value.getAverage(Measurements::PM01));
-  if (utils::isValidPm(pm01)) {
-    snprintf(rows[3].value, sizeof(rows[3].value), "%d", pm01);
   }
 
   const int line1X = 44;     /** label | value divider */
@@ -359,7 +417,7 @@ void OledDisplay::showDashboardRows(void) {
                                                          : u8g2_font_t0_16_tf;
   DISP()->firstPage();
   do {
-    for (int r = 0; r < 4; r++) {
+    for (int r = 0; r < numRows; r++) {
       int base = 16 * r + 13;
       DISP()->setFont(font);
       DISP()->drawUTF8(1, base, rows[r].label);
@@ -367,12 +425,12 @@ void OledDisplay::showDashboardRows(void) {
                       rows[r].value);
       DISP()->setFont(u8g2_font_t0_12_tf);
       DISP()->drawUTF8(unitX, base - 1, rows[r].unit);
-      if (r < 3) {
+      if (r < numRows - 1) {
         DISP()->drawHLine(0, 16 * r + 15, 128);
       }
     }
-    DISP()->drawVLine(line1X, 0, 64);
-    DISP()->drawVLine(line2X, 0, 64);
+    DISP()->drawVLine(line1X, 0, 16 * numRows - 1);
+    DISP()->drawVLine(line2X, 0, 16 * numRows - 1);
   } while (DISP()->nextPage());
 }
 

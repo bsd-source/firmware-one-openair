@@ -48,6 +48,7 @@ JSON_PROP_DEF(country);
 JSON_PROP_DEF(pmStandard);
 JSON_PROP_DEF(ledBarMode);
 JSON_PROP_DEF(displayLayout);
+JSON_PROP_DEF(displayRows);
 JSON_PROP_DEF(abcDays);
 JSON_PROP_DEF(tvocLearningOffset);
 JSON_PROP_DEF(noxLearningOffset);
@@ -156,6 +157,58 @@ static bool jsonTypeInvalid(JSONVar root, String validType) {
 static bool isValidLocalModel(const String &model) {
   return model.length() > 2 &&
          (model.startsWith("I-") || model.startsWith("O-"));
+}
+
+/** Readings that can be shown in the rows display layout */
+static const char *DISPLAY_ROW_KEYS[] = {
+    "co2",  "voc",  "nox",  "temp", "rhum", "pm01", "pm25",
+    "pm10", "pc03", "pc05", "pc01", "pc25", "pc5",  "pc10"};
+static const char *DISPLAY_ROWS_DEFAULT = "[\"co2\",\"voc\",\"pm25\",\"pm01\"]";
+static const int DISPLAY_ROWS_MAX = 4;
+
+static bool isValidDisplayRowKey(const String &key) {
+  for (const char *k : DISPLAY_ROW_KEYS) {
+    if (key == k) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * @brief Check a displayRows value: array of 1-4 known reading keys
+ */
+static bool isValidDisplayRows(JSONVar rows) {
+  if (JSON.typeof_(rows) != "array") {
+    return false;
+  }
+  int n = rows.length();
+  if (n < 1 || n > DISPLAY_ROWS_MAX) {
+    return false;
+  }
+  for (int i = 0; i < n; i++) {
+    if (JSON.typeof_(rows[i]) != "string") {
+      return false;
+    }
+    String key = rows[i];
+    if (!isValidDisplayRowKey(key)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * @brief Store a displayRows array (given as JSON text) into the config.
+ *
+ * Arduino_JSON's move assignment only swaps pointers on the temporary
+ * proxy returned by operator[], so assigning JSON.parse(...) directly
+ * would never reach the config object. Assign from a named variable so
+ * the copy assignment (which duplicates into the parent) is used.
+ */
+static void setDisplayRowsJson(JSONVar &config, const String &json) {
+  JSONVar rows = JSON.parse(json);
+  config[jprop_displayRows] = rows;
 }
 
 /**
@@ -628,6 +681,7 @@ void Configuration::defaultConfig(bool persist) {
     jconfig[jprop_ledBarMode] = jprop_ledBarMode_default;
   }
   jconfig[jprop_displayLayout] = jprop_displayLayout_default;
+  setDisplayRowsJson(jconfig, DISPLAY_ROWS_DEFAULT);
   jconfig[jprop_tvocLearningOffset] = jprop_tvocLearningOffset_default;
   jconfig[jprop_noxLearningOffset] = jprop_noxLearningOffset_default;
   jconfig[jprop_abcDays] = jprop_abcDays_default;
@@ -967,6 +1021,31 @@ bool Configuration::parse(String data, bool isLocal) {
     if (jsonTypeInvalid(root[jprop_displayLayout], "string")) {
       failedMessage =
           jsonTypeInvalidMessage(String(jprop_displayLayout), "string");
+      jsonInvalid();
+      return false;
+    }
+  }
+
+  if (JSON.typeof_(root[jprop_displayRows]) == "array") {
+    JSONVar rows = root[jprop_displayRows];
+    if (!isValidDisplayRows(rows)) {
+      failedMessage = "\"displayRows\" must be a list of 1-4 of: co2, voc, "
+                      "nox, temp, rhum, pm01, pm25, pm10, pc03, pc05, pc01, "
+                      "pc25, pc5, pc10";
+      jsonInvalid();
+      return false;
+    }
+    String newRows = JSON.stringify(rows);
+    String oldRows = JSON.stringify(jconfig[jprop_displayRows]);
+    if (newRows != oldRows) {
+      setDisplayRowsJson(jconfig, newRows);
+      changed = true;
+      configLogInfo(String(jprop_displayRows), oldRows, newRows);
+    }
+  } else {
+    if (jsonTypeInvalid(root[jprop_displayRows], "array")) {
+      failedMessage =
+          jsonTypeInvalidMessage(String(jprop_displayRows), "array");
       jsonInvalid();
       return false;
     }
@@ -1462,6 +1541,24 @@ bool Configuration::isDisplayLayoutRows(void) {
 }
 
 /**
+ * @brief Get the readings to show in the rows layout
+ *
+ * @param keys output, up to 4 reading keys
+ * @return number of keys
+ */
+int Configuration::getDisplayRows(String keys[4]) {
+  JSONVar rows = jconfig[jprop_displayRows];
+  if (!isValidDisplayRows(rows)) {
+    rows = JSON.parse(DISPLAY_ROWS_DEFAULT);
+  }
+  int n = rows.length();
+  for (int i = 0; i < n; i++) {
+    keys[i] = (const char *)rows[i];
+  }
+  return n;
+}
+
+/**
  * @brief Whether the 4-row layout uses the bold font
  */
 bool Configuration::isDisplayLayoutRowsBold(void) {
@@ -1783,6 +1880,13 @@ void Configuration::toConfig(const char *buf) {
       changed = true;
       logInfo("toConfig: displayLayout changed");
     }
+  }
+
+  /** validate display rows */
+  if (!isValidDisplayRows(jconfig[jprop_displayRows])) {
+    setDisplayRowsJson(jconfig, DISPLAY_ROWS_DEFAULT);
+    changed = true;
+    logInfo("toConfig: displayRows changed");
   }
 
   /** validate led bar mode */

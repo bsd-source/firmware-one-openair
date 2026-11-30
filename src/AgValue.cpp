@@ -555,6 +555,27 @@ float Measurements::getAverage(MeasurementType type, int ch) {
   case PM25:
     measurementAverage = _pm_25[ch].update.avg;
     break;
+  case PM10:
+    measurementAverage = _pm_10[ch].update.avg;
+    break;
+  case PM03_PC:
+    measurementAverage = _pm_03_pc[ch].update.avg;
+    break;
+  case PM05_PC:
+    measurementAverage = _pm_05_pc[ch].update.avg;
+    break;
+  case PM01_PC:
+    measurementAverage = _pm_01_pc[ch].update.avg;
+    break;
+  case PM25_PC:
+    measurementAverage = _pm_25_pc[ch].update.avg;
+    break;
+  case PM5_PC:
+    measurementAverage = _pm_5_pc[ch].update.avg;
+    break;
+  case PM10_PC:
+    measurementAverage = _pm_10_pc[ch].update.avg;
+    break;
   case Temperature:
     measurementAverage = _temperature[ch].update.avg;
     break;

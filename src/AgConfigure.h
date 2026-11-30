@@ -111,6 +111,7 @@ public:
   LedBarMode getLedBarMode(void);
   bool isDisplayLayoutRows(void);
   bool isDisplayLayoutRowsBold(void);
+  int getDisplayRows(String keys[4]);
   String getLedBarModeName(void);
   bool getDisplayMode(void);
   String getMqttBrokerUri(void);
