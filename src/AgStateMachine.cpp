@@ -113,6 +113,9 @@ int StateMachine::fillLedBar(uint8_t r, uint8_t g, uint8_t b) {
  */
 int StateMachine::co2handleLeds(void) {
   int co2Value = round(value.getAverage(Measurements::CO2));
+  if (!utils::isValidCO2(co2Value)) {
+    return 0; /** No data (sensor warming up or failed): empty bar */
+  }
   if (co2Value <= 800) {
     return fillLedBar(RGB_COLOR_G);
   } else if (co2Value <= 1000) {
@@ -134,6 +137,9 @@ int StateMachine::pm25handleLeds(void) {
     pm25Value = round(value.getCorrectedPM25(true));
   }
 
+  if (!utils::isValidPm(pm25Value)) {
+    return 0; /** No data (sensor warming up or failed): empty bar */
+  }
   if (pm25Value <= 9) {
     return fillLedBar(RGB_COLOR_G);
   } else if (pm25Value <= 35) {
@@ -167,9 +173,21 @@ int StateMachine::iaqsHandleLeds(void) {
   }
   float co2Value = value.getAverage(Measurements::CO2);
 
+  /** An invalid reading (-1) would otherwise clamp to the best score and
+   * show "Good". Use whichever pollutant is valid; empty bar if neither. */
+  bool pmValid = utils::isValidPm(round(pm25Value));
+  bool co2Valid = utils::isValidCO2(round(co2Value));
+  if (!pmValid && !co2Valid) {
+    return 0;
+  }
   int pmScore = GoIaqs::pm25Score(pm25Value);
   int coScore = GoIaqs::co2Score(co2Value);
-  int total = GoIaqs::totalScore(pmScore, coScore);
+  int total;
+  if (pmValid && co2Valid) {
+    total = GoIaqs::totalScore(pmScore, coScore);
+  } else {
+    total = pmValid ? pmScore : coScore;
+  }
   GoIaqs::Rgb color = GoIaqs::colorOf(GoIaqs::categoryOf(total));
 
   int numLeds = ag->ledBar.getNumberOfLeds();
