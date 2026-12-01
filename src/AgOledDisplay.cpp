@@ -309,8 +309,7 @@ void OledDisplay::showDashboard(void) { showDashboard(DashBoardStatusNone); }
  * @brief Rows dashboard: up to 4 readings chosen by "displayRows" (default
  * CO2, VOC, PM2.5, PM1.0), drawn as a table: label,
  * value right-aligned in the middle column, uppercase unit, with divider
- * lines between rows and columns. Labels and values are bold for layout
- * "rows" and regular for "rows-regular".
+ * lines between rows and columns, in the regular (non-bold) font.
  */
 void OledDisplay::showDashboardRows(void) {
   struct Row {
@@ -413,8 +412,7 @@ void OledDisplay::showDashboardRows(void) {
   const int line2X = 92;     /** value | unit divider */
   const int valueRight = 88; /** values are right-aligned to this x */
   const int unitX = 96;
-  const uint8_t *font = config.isDisplayLayoutRowsBold() ? u8g2_font_t0_16b_tf
-                                                         : u8g2_font_t0_16_tf;
+  const uint8_t *font = u8g2_font_t0_16_tf;
   DISP()->firstPage();
   do {
     for (int r = 0; r < numRows; r++) {

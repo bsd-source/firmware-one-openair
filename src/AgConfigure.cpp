@@ -215,6 +215,7 @@ static void setDisplayRowsJson(JSONVar &config, const String &json) {
  * @brief Check a display layout name
  */
 static bool isValidDisplayLayout(const String &layout) {
+  /** "rows-regular" is kept as an alias of "rows" for saved configs */
   return layout == "default" || layout == "rows" || layout == "rows-regular";
 }
 
@@ -1556,14 +1557,6 @@ int Configuration::getDisplayRows(String keys[4]) {
     keys[i] = (const char *)rows[i];
   }
   return n;
-}
-
-/**
- * @brief Whether the 4-row layout uses the bold font
- */
-bool Configuration::isDisplayLayoutRowsBold(void) {
-  String layout = jconfig[jprop_displayLayout];
-  return layout == "rows";
 }
 
 String Configuration::getLedBarModeName(void) {

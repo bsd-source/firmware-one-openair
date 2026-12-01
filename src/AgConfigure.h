@@ -110,7 +110,6 @@ public:
   int getCO2CalibrationAbcDays(void);
   LedBarMode getLedBarMode(void);
   bool isDisplayLayoutRows(void);
-  bool isDisplayLayoutRowsBold(void);
   int getDisplayRows(String keys[4]);
   String getLedBarModeName(void);
   bool getDisplayMode(void);
