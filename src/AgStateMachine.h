@@ -21,6 +21,7 @@ private:
   uint32_t addToDashboardTime;
   int wifiConnectCountDown;
   int ledBarAnimationCount;
+  bool vocRedFlashed = false;
 
   void ledBarSingleLedAnimation(uint8_t r, uint8_t g, uint8_t b);
   void ledStatusBlinkDelay(uint32_t delay);
@@ -30,6 +31,7 @@ private:
   int iaqsHandleLeds(void);
   int vocHandleLeds(void);
   int fillLedBar(uint8_t r, uint8_t g, uint8_t b);
+  void flashLedBar(uint8_t r, uint8_t g, uint8_t b, uint32_t durationMs);
   void co2Calibration(void);
   void ledBarTest(void);
   void ledBarPowerUpTest(void);

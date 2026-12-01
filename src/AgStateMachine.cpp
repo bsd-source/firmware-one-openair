@@ -218,12 +218,21 @@ int StateMachine::iaqsHandleLeds(void) {
  * (100 = typical). While the index is invalid (SGP41 warming up or failed)
  * no LED is lit.
  *
+ * The first time the index enters the red band, the bar flashes red for 5
+ * seconds. It flashes again only after the index has dropped back to yellow
+ * or green (<= 250), so hovering around the red threshold doesn't keep
+ * flashing.
+ *
  * @return return total number of led that are used on the monitor
  */
 int StateMachine::vocHandleLeds(void) {
   int vocValue = round(value.getAverage(Measurements::TVOC));
   if (!utils::isValidVOC(vocValue)) {
     return 0;
+  }
+
+  if (vocValue <= 250) {
+    vocRedFlashed = false; /** re-arm the red flash */
   }
 
   if (vocValue <= 150) {
@@ -233,7 +242,30 @@ int StateMachine::vocHandleLeds(void) {
   } else if (vocValue <= 350) {
     return fillLedBar(RGB_COLOR_O);
   }
+
+  if (!vocRedFlashed) {
+    vocRedFlashed = true;
+    logInfo("VOC entered red, flashing LED bar");
+    flashLedBar(RGB_COLOR_R, 5000);
+  }
   return fillLedBar(RGB_COLOR_R);
+}
+
+/**
+ * @brief Blink the whole bar in one color (250 ms on / 250 ms off). Blocks
+ * for durationMs; leaves the bar cleared.
+ */
+void StateMachine::flashLedBar(uint8_t r, uint8_t g, uint8_t b,
+                               uint32_t durationMs) {
+  const uint32_t halfPeriodMs = 250;
+  for (uint32_t t = 0; t < durationMs; t += 2 * halfPeriodMs) {
+    fillLedBar(r, g, b);
+    ag->ledBar.show();
+    delay(halfPeriodMs);
+    ag->ledBar.clear();
+    ag->ledBar.show();
+    delay(halfPeriodMs);
+  }
 }
 
 void StateMachine::co2Calibration(void) {
@@ -893,6 +925,8 @@ void StateMachine::executeLedBarPreview(void) {
     ag->ledBar.show();
     delay(stepMs);
   }
+  /** VOC red alert flash */
+  flashLedBar(RGB_COLOR_R, 5000);
 
   /** Restore the bar for the current state */
   ag->ledBar.clear();
