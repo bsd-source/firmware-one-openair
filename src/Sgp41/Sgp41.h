@@ -62,7 +62,7 @@ private:
   Stream *_debugStream = nullptr;
   const char *TAG = "SGP4x";
 #else
-  TaskHandle_t pollTask;
+  TaskHandle_t pollTask = NULL;
 #endif
   bool isBegin(void);
   bool boardSupported(void);

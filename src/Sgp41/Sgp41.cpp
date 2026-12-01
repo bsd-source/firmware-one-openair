@@ -158,6 +158,8 @@ void Sgp41::_handle(void) {
     vTaskDelay(pdMS_TO_TICKS(1000));
     if (_noxConditioning() == false) {
       AgLog("SGP on conditioning failed");
+      /** Clear the handle first so end() doesn't delete this task again */
+      pollTask = NULL;
       vTaskDelete(NULL);
     }
   }
@@ -207,7 +209,10 @@ void Sgp41::end(void) {
   }
 
 #ifdef ESP32
-  vTaskDelete(pollTask);
+  if (pollTask != NULL) {
+    vTaskDelete(pollTask);
+    pollTask = NULL;
+  }
 #else
   _debugStream = nullptr;
 #endif
