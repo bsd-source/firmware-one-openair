@@ -272,16 +272,27 @@ void StateMachine::co2Calibration(void) {
       }
 
       /** Count down wait for finish */
+      /** Bounded: a failed S8 read never reports done, and an endless wait
+       * here would let the watchdog reset the board mid-calibration. */
+      const int calibTimeoutSec = 30;
       int count = 0;
-      while (ag->s8.isBaseLineCalibrationDone() == false) {
+      while (ag->s8.isBaseLineCalibrationDone() == false &&
+             count < calibTimeoutSec) {
         delay(1000);
         count++;
       }
+      bool calibDone = count < calibTimeoutSec;
       if (ag->isOne() || (ag->isPro4_2()) || ag->isPro3_3() || ag->isBasic()) {
-        String str = "after " + String(count);
-        disp.setText("Calib done", str.c_str(), "sec");
-      } else {
+        if (calibDone) {
+          String str = "after " + String(count);
+          disp.setText("Calib done", str.c_str(), "sec");
+        } else {
+          disp.setText("Calib", "timed out", "");
+        }
+      } else if (calibDone) {
         logInfo("CO2 Calibration: finish after " + String(count) + " sec");
+      } else {
+        logInfo("CO2 Calibration: timed out waiting for sensor");
       }
       delay(2000);
     } else {
